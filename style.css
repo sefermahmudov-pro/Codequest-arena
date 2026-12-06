@@ -1,0 +1,505 @@
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+html,
+body{
+
+width:100%;
+height:100%;
+
+overflow:hidden;
+
+background:
+radial-gradient(
+circle at center,
+#0b1020 0%,
+#050816 40%,
+#000000 100%
+);
+
+font-family:
+Arial,
+Helvetica,
+sans-serif;
+
+cursor:none;
+
+user-select:none;
+}
+
+/* ====================================== */
+/* CANVAS */
+/* ====================================== */
+
+#gameCanvas{
+
+position:fixed;
+
+top:0;
+left:0;
+
+width:100%;
+height:100%;
+
+display:block;
+
+z-index:1;
+}
+
+/* ====================================== */
+/* HUD */
+/* ====================================== */
+
+#hud{
+
+position:fixed;
+
+top:0;
+left:0;
+
+width:100%;
+
+display:flex;
+
+justify-content:space-between;
+
+padding:20px;
+
+z-index:100;
+
+pointer-events:none;
+}
+
+.hud-left,
+.hud-right{
+
+display:flex;
+
+gap:12px;
+}
+
+.hud-card{
+
+min-width:120px;
+
+padding:14px 18px;
+
+border-radius:18px;
+
+background:
+rgba(255,255,255,0.05);
+
+border:
+1px solid rgba(255,255,255,0.08);
+
+backdrop-filter:blur(14px);
+
+box-shadow:
+0 0 25px rgba(0,240,255,0.08),
+inset 0 0 20px rgba(255,255,255,0.03);
+
+color:white;
+
+transition:0.2s;
+}
+
+.hud-card:hover{
+
+transform:translateY(-2px);
+
+box-shadow:
+0 0 35px rgba(0,240,255,0.25);
+}
+
+.hud-label{
+
+font-size:11px;
+
+letter-spacing:2px;
+
+opacity:0.65;
+
+margin-bottom:6px;
+}
+
+#score,
+#combo,
+#level,
+#shards,
+#weapon,
+#fps{
+
+font-size:24px;
+
+font-weight:bold;
+
+text-shadow:
+0 0 10px rgba(255,255,255,0.5);
+}
+
+/* ====================================== */
+/* START SCREEN */
+/* ====================================== */
+
+#startScreen{
+
+position:fixed;
+
+inset:0;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+flex-direction:column;
+
+background:
+rgba(0,0,0,0.55);
+
+backdrop-filter:blur(8px);
+
+z-index:300;
+
+overflow:hidden;
+}
+
+.menu-glow{
+
+position:absolute;
+
+width:700px;
+height:700px;
+
+border-radius:50%;
+
+background:
+radial-gradient(
+circle,
+rgba(0,240,255,0.25) 0%,
+rgba(0,240,255,0.06) 40%,
+transparent 70%
+);
+
+filter:blur(60px);
+
+animation:
+pulseGlow 4s infinite ease-in-out;
+}
+
+@keyframes pulseGlow{
+
+0%{
+transform:scale(1);
+opacity:0.5;
+}
+
+50%{
+transform:scale(1.15);
+opacity:1;
+}
+
+100%{
+transform:scale(1);
+opacity:0.5;
+}
+}
+
+#gameTitle{
+
+font-size:92px;
+
+font-weight:900;
+
+text-align:center;
+
+line-height:0.9;
+
+letter-spacing:4px;
+
+color:white;
+
+z-index:2;
+
+text-shadow:
+0 0 20px #00f0ff,
+0 0 50px #00f0ff,
+0 0 120px rgba(0,240,255,0.8);
+
+animation:
+titleFloat 5s infinite ease-in-out;
+}
+
+@keyframes titleFloat{
+
+0%{
+transform:translateY(0px);
+}
+
+50%{
+transform:translateY(-8px);
+}
+
+100%{
+transform:translateY(0px);
+}
+}
+
+#subtitle{
+
+margin-top:24px;
+
+font-size:18px;
+
+letter-spacing:5px;
+
+color:rgba(255,255,255,0.7);
+
+z-index:2;
+}
+
+/* ====================================== */
+/* BUTTONS */
+/* ====================================== */
+
+button{
+
+margin-top:40px;
+
+padding:
+18px 42px;
+
+font-size:18px;
+
+font-weight:bold;
+
+letter-spacing:2px;
+
+border:none;
+
+border-radius:14px;
+
+cursor:pointer;
+
+color:white;
+
+background:
+linear-gradient(
+135deg,
+#00d9ff,
+#0077ff
+);
+
+box-shadow:
+0 0 30px rgba(0,217,255,0.45);
+
+transition:0.25s;
+
+z-index:2;
+}
+
+button:hover{
+
+transform:
+translateY(-3px)
+scale(1.04);
+
+box-shadow:
+0 0 60px rgba(0,217,255,0.9);
+}
+
+button:active{
+
+transform:scale(0.98);
+}
+
+/* ====================================== */
+/* GAME OVER */
+/* ====================================== */
+
+#gameOverScreen{
+
+position:fixed;
+
+inset:0;
+
+display:none;
+
+justify-content:center;
+
+align-items:center;
+
+flex-direction:column;
+
+background:
+rgba(0,0,0,0.72);
+
+backdrop-filter:blur(10px);
+
+z-index:400;
+
+color:white;
+}
+
+#gameOverScreen h1{
+
+font-size:82px;
+
+margin-bottom:18px;
+
+color:#ff3c6f;
+
+text-shadow:
+0 0 20px #ff3c6f,
+0 0 80px rgba(255,60,111,0.8);
+}
+
+#gameOverScreen p{
+
+font-size:20px;
+
+opacity:0.7;
+}
+
+/* ====================================== */
+/* CENTER MESSAGE */
+/* ====================================== */
+
+#centerMessage{
+
+position:fixed;
+
+top:50%;
+left:50%;
+
+transform:
+translate(-50%,-50%);
+
+font-size:56px;
+
+font-weight:bold;
+
+color:white;
+
+opacity:0;
+
+pointer-events:none;
+
+z-index:500;
+
+text-shadow:
+0 0 20px white,
+0 0 50px #00f0ff;
+
+transition:
+opacity 0.25s,
+transform 0.25s;
+}
+
+/* ====================================== */
+/* DAMAGE OVERLAY */
+/* ====================================== */
+
+#damageOverlay{
+
+position:fixed;
+
+inset:0;
+
+pointer-events:none;
+
+z-index:250;
+
+opacity:0;
+
+background:
+radial-gradient(
+circle at center,
+transparent 30%,
+rgba(255,0,60,0.22) 100%
+);
+
+transition:opacity 0.2s;
+}
+
+/* ====================================== */
+/* FLASH */
+/* ====================================== */
+
+#flash{
+
+position:fixed;
+
+inset:0;
+
+background:white;
+
+opacity:0;
+
+pointer-events:none;
+
+z-index:999;
+}
+
+/* ====================================== */
+/* RESPONSIVE */
+/* ====================================== */
+
+@media(max-width:900px){
+
+#gameTitle{
+
+font-size:58px;
+}
+
+#subtitle{
+
+font-size:14px;
+
+letter-spacing:2px;
+}
+
+#hud{
+
+padding:10px;
+
+flex-direction:column;
+
+gap:10px;
+}
+
+.hud-left,
+.hud-right{
+
+flex-wrap:wrap;
+}
+
+.hud-card{
+
+min-width:100px;
+
+padding:10px 14px;
+}
+
+#score,
+#combo,
+#level,
+#shards,
+#weapon,
+#fps{
+
+font-size:18px;
+}
+
+button{
+
+padding:
+16px 30px;
+
+font-size:16px;
+}
+}
