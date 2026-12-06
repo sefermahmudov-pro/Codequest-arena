@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1.0"
+/>
+
+<title>NEON GODMODE</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html,
+body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:black;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+canvas{
+    display:block;
+}
+
+#ui{
+
+    position:fixed;
+
+    top:0;
+    left:0;
+
+    width:100%;
+
+    padding:20px;
+
+    color:white;
+
+    z-index:20;
+
+    pointer-events:none;
+}
+
+.stat{
+
+    font-size:24px;
+
+    font-weight:bold;
+
+    margin-bottom:8px;
+
+    text-shadow:
+        0 0 10px white,
+        0 0 20px white;
+}
+
+#startScreen,
+#gameOver,
+#upgradeScreen{
+
+    position:fixed;
+
+    inset:0;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    flex-direction:column;
+
+    background:
+    rgba(0,0,0,0.7);
+
+    color:white;
+
+    z-index:100;
+}
+
+#gameOver,
+#upgradeScreen{
+    display:none;
+}
+
+#startScreen h1,
+#gameOver h1{
+
+    font-size:90px;
+
+    margin-bottom:20px;
+}
+
+#startScreen h1{
+
+    color:#00f0ff;
+
+    text-shadow:
+        0 0 20px #00f0ff,
+        0 0 60px #00f0ff;
+}
+
+#gameOver h1{
+
+    color:#ff004c;
+
+    text-shadow:
+        0 0 20px #ff004c,
+        0 0 60px #ff004c;
+}
+
+#upgradeTitle{
+
+    font-size:60px;
+
+    margin-bottom:30px;
+
+    color:#00f0ff;
+}
+
+.upgrades{
+
+    display:flex;
+
+    gap:20px;
+}
+
+.upgrade{
+
+    width:250px;
+
+    padding:25px;
+
+    border:2px solid #00f0ff;
+
+    border-radius:20px;
+
+    background:
+    rgba(255,255,255,0.05);
+
+    cursor:pointer;
+
+    transition:0.2s;
+}
+
+.upgrade:hover{
+
+    transform:scale(1.05);
+
+    background:
+    rgba(0,240,255,0.15);
+}
+
+.upgrade h2{
+
+    margin-bottom:10px;
+}
+
+#message{
+
+    position:fixed;
+
+    top:50%;
+    left:50%;
+
+    transform:translate(-50%,-50%);
+
+    color:white;
+
+    font-size:70px;
+
+    font-weight:bold;
+
+    opacity:0;
+
+    transition:0.3s;
+
+    z-index:200;
+
+    pointer-events:none;
+
+    text-align:center;
+}
+
+#flash{
+
+    position:fixed;
+
+    inset:0;
+
+    background:white;
+
+    opacity:0;
+
+    pointer-events:none;
+
+    z-index:300;
+}
+
+</style>
+</head>
+<body>
+
+<div id="ui">
+
+    <div class="stat" id="score">
+        SCORE: 0
+    </div>
+
+    <div class="stat" id="combo">
+        COMBO x1
+    </div>
+
+    <div class="stat" id="level">
+        LEVEL 1
+    </div>
+
+    <div class="stat" id="highscore">
+        HIGH: 0
+    </div>
+
+</div>
+
+<div id="message"></div>
+
+<div id="startScreen">
+
+    <h1>NEON GODMODE</h1>
+
+    <p>CLICK TO START</p>
+
+</div>
+
+<div id="gameOver">
+
+    <h1>GAME OVER</h1>
+
+    <p>CLICK TO RESTART</p>
+
+</div>
+
+<div id="upgradeScreen">
+
+    <div id="upgradeTitle">
+        CHOOSE UPGRADE
+    </div>
+
+    <div class="upgrades">
+
+        <div class="upgrade" id="u1"></div>
+
+        <div class="upgrade" id="u2"></div>
+
+        <div class="upgrade" id="u3"></div>
+
+    </div>
+
+</div>
+
+<div id="flash"></div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+
+// =====================================
+// CANVAS
+// =====================================
+
+const canvas =
+document.getElementById("gameCanvas");
+
+const ctx =
+canvas.getContext("2d");
+
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+// =====================================
+// UI
+// =====================================
+
+const scoreEl =
+document.getElementById("score");
+
+const comboEl =
+document.getElementById("combo");
+
+const levelEl =
+document.getElementById("level");
+
+const highscoreEl =
+document.getElementById("highscore");
+
+const startScreen =
+document.getElementById("startScreen");
+
+const gameOverScreen =
+document.getElementById("gameOver");
+
+const upgradeScreen =
+document.getElementById("upgradeScreen");
+
+const messageEl =
+document.getElementById("message");
+
+const flash =
+document.getElementById("flash");
+
+// =====================================
+// GAME STATE
+// =====================================
+
+let gameStarted = false;
+let gameOver = false;
+let paused = false;
+
+let score = 0;
+let combo = 0;
+let multiplier = 1;
+let level = 1;
+let difficulty = 1;
+
+let pulse = 0;
+let arenaPulse = 0;
+
+let rage = 0;
+let rageMode = false;
+
+let spawnTimer = 0;
+
+let cameraZoom = 1;
+
+let screenShake = 0;
+
+let perfectDodges = 0;
+
+let enemies = [];
+let particles = [];
+let stars = [];
+let trails = [];
+let popups = [];
+let blackHoles = [];
+let lasers = [];
+
+let boss = null;
+
+let overdrive = false;
+
+let upgradesTaken = [];
+
+let highscore =
+localStorage.getItem(
+    "neon_godmode_highscore"
+) || 0;
+
+// =====================================
+// PLAYER
+// =====================================
+
+const player = {
+
+    x:canvas.width/2,
+    y:canvas.height/2,
+
+    radius:14,
+
+    speed:0.18,
+
+    trailBoost:1,
+
+    magnetic:false,
+
+    nuclear:false,
+
+    godrage:false
+};
+
+// =====================================
+// STARS
+// =====================================
+
+for(let i=0;i<250;i++){
+
+    stars.push({
+
+        x:Math.random()*canvas.width,
+
+        y:Math.random()*canvas.height,
+
+        size:Math.random()*2,
+
+        speed:Math.random()*3+1
+    });
+}
+
+// =====================================
+// INPUT
+// =====================================
+
+let mouseX = canvas.width/2;
+let mouseY = canvas.height/2;
+
+document.addEventListener(
+"mousemove",
+e => {
+
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+}
+);
+
+// =====================================
+// AUDIO
+// =====================================
+
+const audioCtx =
+new (
+window.AudioContext ||
+window.webkitAudioContext
+)();
+
+const masterGain =
+audioCtx.createGain();
+
+masterGain.connect(
+audioCtx.destination
+);
+
+masterGain.gain.value = 0.15;
+
+const melody = [
+
+    220,
+    261,
+    329,
+    392,
+
+    440,
+    493,
+    392,
+    329
+];
+
+let melodyStep = 0;
+
+// =====================================
+// START
+// =====================================
+
+document.addEventListener(
+"click",
+() => {
+
+    audioCtx.resume();
+
+    if(!gameStarted){
+
+        gameStarted = true;
+
+        startScreen.style.display =
+        "none";
+
+        startMusic();
+    }
+
+    if(gameOver){
+
+        restartGame();
+    }
+}
+);
+
+// =====================================
+// MUSIC
+// =====================================
+
+function playSynth(
+freq,
+duration,
+type,
+volume
+){
+
+    const osc =
+    audioCtx.createOscillator();
+
+    const gain =
+    audioCtx.createGain();
+
+    osc.type = type;
+
+    osc.frequency.value = freq;
+
+    gain.gain.value = volume;
+
+    osc.connect(gain);
+
+    gain.connect(masterGain);
+
+    osc.start();
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioCtx.currentTime + duration
+    );
+
+    osc.stop(
+        audioCtx.currentTime + duration
+    );
+}
+
+function startMusic(){
+
+    setInterval(()=>{
+
+        if(gameOver) return;
+
+        const note =
+        melody[
+            melodyStep %
+            melody.length
+        ];
+
+        playSynth(
+            note,
+            0.2,
+            "sawtooth",
+            0.08
+        );
+
+        if(level >= 3){
+
+            playSynth(
+                note*2,
+                0.1,
+                "square",
+                0.04
+            );
+        }
+
+        if(overdrive){
+
+            playSynth(
+                note*3,
+                0.08,
+                "triangle",
+                0.08
+            );
+        }
+
+        melodyStep++;
+
+    },430);
+}
+
+// =====================================
+// HELPERS
+// =====================================
+
+function distance(
+x1,
+y1,
+x2,
+y2
+){
+
+    return Math.hypot(
+        x2-x1,
+        y2-y1
+    );
+}
+
+function flashScreen(){
+
+    flash.style.opacity = 1;
+
+    setTimeout(()=>{
+
+        flash.style.opacity = 0;
+
+    },100);
+}
+
+function showMessage(text){
+
+    messageEl.innerHTML = text;
+
+    messageEl.style.opacity = 1;
+
+    setTimeout(()=>{
+
+        messageEl.style.opacity = 0;
+
+    },1500);
+}
+
+function createParticles(
+x,
+y,
+count,
+color
+){
+
+    for(let i=0;i<count;i++){
+
+        particles.push({
+
+            x,
+            y,
+
+            vx:
+            (Math.random()-0.5)*18,
+
+            vy:
+            (Math.random()-0.5)*18,
+
+            size:
+            Math.random()*6+1,
+
+            alpha:1,
+
+            color
+        });
+    }
+}
+
+// =====================================
+// LEVELS
+// =====================================
+
+function updateLevel(){
+
+    const oldLevel = level;
+
+    level =
+    Math.floor(score/600)+1;
+
+    if(level !== oldLevel){
+
+        flashScreen();
+
+        showMessage(
+            "LEVEL " + level
+        );
+
+        showUpgradeScreen();
+    }
+
+    if(level >= 8){
+
+        overdrive = true;
+    }
+}
+
+// =====================================
+// UPGRADES
+// =====================================
+
+const upgradePool = [
+
+{
+name:"OVERDRIVE",
+desc:"Move speed +"
+},
+
+{
+name:"NUCLEAR DASH",
+desc:"Perfect dodge explosion"
+},
+
+{
+name:"MAGNETIC SOUL",
+desc:"Nearby enemies slow"
+},
+
+{
+name:"GOD RAGE",
+desc:"Rage fills faster"
+},
+
+{
+name:"PHANTOM TRAIL",
+desc:"More trails"
+},
+
+{
+name:"CHAOS CORE",
+desc:"More particles"
+}
+
+];
+
+function showUpgradeScreen(){
+
+    paused = true;
+
+    upgradeScreen.style.display =
+    "flex";
+
+    const picks = [];
+
+    while(picks.length < 3){
+
+        const random =
+        upgradePool[
+            Math.floor(
+                Math.random() *
+                upgradePool.length
+            )
+        ];
+
+        if(!picks.includes(random)){
+
+            picks.push(random);
+        }
+    }
+
+    document.getElementById("u1").innerHTML =
+    `
+    <h2>${picks[0].name}</h2>
+    <p>${picks[0].desc}</p>
+    `;
+
+    document.getElementById("u2").innerHTML =
+    `
+    <h2>${picks[1].name}</h2>
+    <p>${picks[1].desc}</p>
+    `;
+
+    document.getElementById("u3").innerHTML =
+    `
+    <h2>${picks[2].name}</h2>
+    <p>${picks[2].desc}</p>
+    `;
+
+    document.getElementById("u1").onclick =
+    ()=>chooseUpgrade(picks[0]);
+
+    document.getElementById("u2").onclick =
+    ()=>chooseUpgrade(picks[1]);
+
+    document.getElementById("u3").onclick =
+    ()=>chooseUpgrade(picks[2]);
+}
+
+function chooseUpgrade(upgrade){
+
+    upgradesTaken.push(
+        upgrade.name
+    );
+
+    if(upgrade.name === "OVERDRIVE"){
+
+        player.speed += 0.03;
+    }
+
+    if(upgrade.name === "NUCLEAR DASH"){
+
+        player.nuclear = true;
+    }
+
+    if(upgrade.name === "MAGNETIC SOUL"){
+
+        player.magnetic = true;
+    }
+
+    if(upgrade.name === "GOD RAGE"){
+
+        player.godrage = true;
+    }
+
+    if(upgrade.name === "PHANTOM TRAIL"){
+
+        player.trailBoost += 2;
+    }
+
+    if(upgrade.name === "CHAOS CORE"){
+
+        multiplier += 0.5;
+    }
+
+    upgradeScreen.style.display =
+    "none";
+
+    paused = false;
+
+    showMessage(
+        upgrade.name
+    );
+}
+
+// =====================================
+// ENEMIES
+// =====================================
+
+function spawnEnemy(type="normal"){
+
+    const side =
+    Math.floor(Math.random()*4);
+
+    let x;
+    let y;
+
+    if(side===0){
+
+        x = Math.random()*canvas.width;
+        y = -100;
+    }
+
+    if(side===1){
+
+        x = canvas.width+100;
+        y = Math.random()*canvas.height;
+    }
+
+    if(side===2){
+
+        x = Math.random()*canvas.width;
+        y = canvas.height+100;
+    }
+
+    if(side===3){
+
+        x = -100;
+        y = Math.random()*canvas.height;
+    }
+
+    const angle =
+    Math.atan2(
+        player.y-y,
+        player.x-x
+    );
+
+    let speed =
+    2 + difficulty * 0.45;
+
+    let radius = 18;
+
+    let color = "#ff004c";
+
+    let behavior = "normal";
+
+    if(type==="fast"){
+
+        speed *= 2.5;
+
+        radius = 10;
+
+        color = "#00f0ff";
+
+        behavior = "dash";
+    }
+
+    if(type==="tank"){
+
+        speed *= 0.55;
+
+        radius = 42;
+
+        color = "#9d00ff";
+
+        behavior = "heavy";
+    }
+
+    if(type==="toxic"){
+
+        speed *= 1.2;
+
+        radius = 20;
+
+        color = "#00ff66";
+
+        behavior = "zigzag";
+    }
+
+    if(type==="aggressive"){
+
+        speed *= 1.8;
+
+        radius = 16;
+
+        color = "#ff8800";
+
+        behavior = "hunter";
+    }
+
+    if(type==="elite"){
+
+        speed *= 2;
+
+        radius = 28;
+
+        color = "#ffffff";
+
+        behavior = "elite";
+    }
+
+    if(type==="rainbow"){
+
+        speed *= 2;
+
+        radius = 35;
+
+        color =
+        `hsl(
+            ${Math.random()*360},
+            100%,
+            60%
+        )`;
+
+        behavior = "rainbow";
+    }
+
+    enemies.push({
+
+        x,
+        y,
+
+        radius,
+
+        vx:
+        Math.cos(angle)*speed,
+
+        vy:
+        Math.sin(angle)*speed,
+
+        pulse:
+        Math.random()*100,
+
+        color,
+
+        behavior
+    });
+}
+
+// =====================================
+// BOSS
+// =====================================
+
+function spawnBoss(){
+
+    boss = {
+
+        x:canvas.width/2,
+        y:180,
+
+        radius:120,
+
+        hp:500,
+
+        pulse:0,
+
+        angle:0
+    };
+
+    flashScreen();
+
+    showMessage(
+        "WARNING"
+    );
+}
+
+// =====================================
+// RESTART
+// =====================================
+
+function restartGame(){
+
+    score = 0;
+
+    combo = 0;
+
+    multiplier = 1;
+
+    difficulty = 1;
+
+    level = 1;
+
+    rage = 0;
+
+    enemies = [];
+
+    particles = [];
+
+    trails = [];
+
+    popups = [];
+
+    blackHoles = [];
+
+    lasers = [];
+
+    boss = null;
+
+    gameOver = false;
+
+    paused = false;
+
+    overdrive = false;
+
+    gameOverScreen.style.display =
+    "none";
+}
+
+// =====================================
+// GAME OVER
+// =====================================
+
+function endGame(){
+
+    gameOver = true;
+
+    flashScreen();
+
+    createParticles(
+        player.x,
+        player.y,
+        200,
+        "#ff004c"
+    );
+
+    gameOverScreen.style.display =
+    "flex";
+
+    if(score > highscore){
+
+        highscore =
+        Math.floor(score);
+
+        localStorage.setItem(
+            "neon_godmode_highscore",
+            highscore
+        );
+    }
+}
+
+// =====================================
+// UPDATE
+// =====================================
+
+function update(){
+
+    if(!gameStarted) return;
+
+    if(gameOver) return;
+
+    if(paused) return;
+
+    difficulty += 0.00025;
+
+    updateLevel();
+
+    pulse += 0.04;
+
+    arenaPulse += 0.03;
+
+    cameraZoom +=
+    (
+        1 +
+        combo * 0.0005 -
+        cameraZoom
+    ) * 0.05;
+
+    player.x +=
+    (mouseX-player.x)
+    * player.speed;
+
+    player.y +=
+    (mouseY-player.y)
+    * player.speed;
+
+    rage *= 0.995;
+
+    if(player.godrage){
+
+        rage += 0.08;
+    }
+
+    rageMode =
+    rage > 100;
+
+    if(rageMode){
+
+        multiplier = 4;
+
+        pulse += 0.3;
+
+        screenShake += 0.3;
+    }
+
+    // chaos events
+
+    if(Math.random() < 0.0008){
+
+        showMessage(
+            "CHAOS SURGE"
+        );
+
+        for(let i=0;i<15;i++){
+
+            spawnEnemy("fast");
+        }
+    }
+
+    // rainbow elite
+
+    if(Math.random() < 0.0004){
+
+        spawnEnemy("rainbow");
+
+        showMessage(
+            "RAINBOW ELITE"
+        );
+    }
+
+    // spawns
+
+    spawnTimer++;
+
+    let spawnRate = 40;
+
+    if(level >= 2)
+    spawnRate = 28;
+
+    if(level >= 4)
+    spawnRate = 20;
+
+    if(level >= 6)
+    spawnRate = 14;
+
+    if(spawnTimer > spawnRate){
+
+        spawnEnemy();
+
+        if(Math.random() < 0.35){
+
+            spawnEnemy("fast");
+        }
+
+        if(level >= 3){
+
+            spawnEnemy("tank");
+        }
+
+        if(level >= 4){
+
+            spawnEnemy("toxic");
+        }
+
+        if(level >= 5){
+
+            spawnEnemy("aggressive");
+        }
+
+        if(level >= 7){
+
+            spawnEnemy("elite");
+        }
+
+        spawnTimer = 0;
+    }
+
+    // boss
+
+    if(
+        level >= 7 &&
+        !boss &&
+        Math.random() < 0.001
+    ){
+
+        spawnBoss();
+    }
+
+    // trails
+
+    for(let i=0;i<player.trailBoost;i++){
+
+        trails.push({
+
+            x:player.x,
+            y:player.y,
+
+            radius:player.radius,
+
+            alpha:0.5
+        });
+    }
+
+    if(trails.length > 40){
+
+        trails.shift();
+    }
+
+    // enemies
+
+    enemies.forEach((enemy,index)=>{
+
+        enemy.x += enemy.vx;
+        enemy.y += enemy.vy;
+
+        enemy.pulse += 0.08;
+
+        if(enemy.behavior==="zigzag"){
+
+            enemy.x +=
+            Math.sin(enemy.pulse)*4;
+        }
+
+        if(enemy.behavior==="hunter"){
+
+            enemy.vx *= 1.003;
+            enemy.vy *= 1.003;
+        }
+
+        if(enemy.behavior==="rainbow"){
+
+            enemy.color =
+            `hsl(
+                ${
+                    performance.now()*0.1
+                },
+                100%,
+                60%
+            )`;
+        }
+
+        // magnetic
+
+        if(player.magnetic){
+
+            const dx =
+            player.x-enemy.x;
+
+            const dy =
+            player.y-enemy.y;
+
+            const dist =
+            Math.hypot(dx,dy);
+
+            if(dist < 200){
+
+                enemy.vx *= 0.99;
+                enemy.vy *= 0.99;
+            }
+        }
+
+        const dist =
+        distance(
+            player.x,
+            player.y,
+            enemy.x,
+            enemy.y
+        );
+
+        // near miss
+
+        if(
+            dist <
+            player.radius +
+            enemy.radius +
+            70
+        ){
+
+            score += 0.1;
+
+            combo += 0.015;
+
+            multiplier =
+            1 + combo * 0.03;
+
+            rage += 0.3;
+
+            // perfect dodge
+
+            if(
+                dist <
+                player.radius +
+                enemy.radius +
+                25
+            ){
+
+                perfectDodges++;
+
+                cameraZoom = 1.08;
+
+                screenShake = 10;
+
+                showMessage(
+                    "PERFECT"
+                );
+
+                createParticles(
+                    enemy.x,
+                    enemy.y,
+                    50,
+                    enemy.color
+                );
+
+                // nuclear dash
+
+                if(player.nuclear){
+
+                    enemies.forEach((e,i)=>{
+
+                        const d =
+                        distance(
+                            enemy.x,
+                            enemy.y,
+                            e.x,
+                            e.y
+                        );
+
+                        if(d < 150){
+
+                            createParticles(
+                                e.x,
+                                e.y,
+                                40,
+                                e.color
+                            );
+
+                            score += 50;
+
+                            enemies.splice(i,1);
+                        }
+                    });
+                }
+            }
+        }
+
+        // collision
+
+        if(
+            dist <
+            player.radius +
+            enemy.radius
+        ){
+
+            endGame();
+        }
+
+        // remove
+
+        if(
+            enemy.x < -300 ||
+            enemy.x > canvas.width+300 ||
+            enemy.y < -300 ||
+            enemy.y > canvas.height+300
+        ){
+
+            enemies.splice(index,1);
+
+            let points =
+            Math.floor(
+                12 * multiplier
+            );
+
+            // rainbow jackpot
+
+            if(enemy.behavior==="rainbow"){
+
+                points += 1000;
+
+                flashScreen();
+
+                screenShake = 50;
+
+                showMessage(
+                    "JACKPOT"
+                );
+
+                createParticles(
+                    enemy.x,
+                    enemy.y,
+                    300,
+                    enemy.color
+                );
+            }
+
+            score += points;
+
+            combo++;
+
+            createParticles(
+                enemy.x,
+                enemy.y,
+                25,
+                enemy.color
+            );
+
+            popups.push({
+
+                x:enemy.x,
+                y:enemy.y,
+
+                text:
+                "+" + points,
+
+                alpha:1,
+
+                color:enemy.color
+            });
+        }
+    });
+
+    // boss
+
+    if(boss){
+
+        boss.angle += 0.02;
+
+        boss.pulse += 0.05;
+
+        boss.x +=
+        Math.cos(boss.angle)*2;
+
+        const dist =
+        distance(
+            player.x,
+            player.y,
+            boss.x,
+            boss.y
+        );
+
+        if(
+            dist <
+            boss.radius +
+            player.radius
+        ){
+
+            endGame();
+        }
+
+        enemies.forEach(enemy=>{
+
+            const d =
+            distance(
+                enemy.x,
+                enemy.y,
+                boss.x,
+                boss.y
+            );
+
+            if(d < boss.radius){
+
+                boss.hp -= 1;
+            }
+        });
+
+        if(boss.hp <= 0){
+
+            score += 5000;
+
+            createParticles(
+                boss.x,
+                boss.y,
+                500,
+                "#ffffff"
+            );
+
+            screenShake = 80;
+
+            boss = null;
+
+            showMessage(
+                "BOSS DESTROYED"
+            );
+        }
+    }
+
+    // particles
+
+    particles.forEach((p,index)=>{
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.alpha -= 0.02;
+
+        p.size *= 0.98;
+
+        if(p.alpha <= 0){
+
+            particles.splice(index,1);
+        }
+    });
+
+    // popups
+
+    popups.forEach((p,index)=>{
+
+        p.y -= 1.5;
+
+        p.alpha -= 0.02;
+
+        if(p.alpha <= 0){
+
+            popups.splice(index,1);
+        }
+    });
+
+    // shake
+
+    if(screenShake > 0){
+
+        screenShake *= 0.9;
+    }
+
+    // ui
+
+    scoreEl.innerHTML =
+    "SCORE: " +
+    Math.floor(score);
+
+    comboEl.innerHTML =
+    "COMBO x" +
+    multiplier.toFixed(1);
+
+    levelEl.innerHTML =
+    "LEVEL " + level;
+
+    highscoreEl.innerHTML =
+    "HIGH: " + highscore;
+}
+
+// =====================================
+// DRAW
+// =====================================
+
+function drawBackground(){
+
+    const gradient =
+    ctx.createRadialGradient(
+
+        canvas.width/2,
+
+        canvas.height/2,
+
+        0,
+
+        canvas.width/2,
+
+        canvas.height/2,
+
+        canvas.width
+    );
+
+    gradient.addColorStop(
+
+        0,
+
+        `hsl(
+            ${
+                Math.sin(
+                    arenaPulse
+                ) * 40 + 220
+            },
+            60%,
+            10%
+        )`
+    );
+
+    gradient.addColorStop(
+        1,
+        "#000000"
+    );
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // stars
+
+    stars.forEach(star=>{
+
+        star.y += star.speed;
+
+        if(star.y > canvas.height){
+
+            star.y = 0;
+        }
+
+        ctx.fillStyle =
+        "white";
+
+        ctx.fillRect(
+            star.x,
+            star.y,
+            star.size,
+            star.size
+        );
+    });
+
+    // rage overlay
+
+    if(rageMode){
+
+        ctx.fillStyle =
+        "rgba(255,0,80,0.08)";
+
+        ctx.fillRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+    }
+
+    // overdrive
+
+    if(overdrive){
+
+        ctx.fillStyle =
+        "rgba(255,255,255,0.03)";
+
+        ctx.fillRect(
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+    }
+}
+
+function drawTrails(){
+
+    trails.forEach((t,i)=>{
+
+        ctx.save();
+
+        ctx.globalAlpha =
+        t.alpha *
+        (i/trails.length);
+
+        ctx.beginPath();
+
+        ctx.arc(
+            t.x,
+            t.y,
+            t.radius,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fillStyle =
+        "#00f0ff";
+
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+function drawPlayer(){
+
+    ctx.save();
+
+    ctx.shadowBlur = 40;
+
+    ctx.shadowColor =
+    "#00f0ff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+
+        player.x,
+
+        player.y,
+
+        player.radius +
+        Math.sin(pulse*4)*2,
+
+        0,
+
+        Math.PI*2
+    );
+
+    ctx.fillStyle =
+    "#00f0ff";
+
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawEnemies(){
+
+    enemies.forEach(enemy=>{
+
+        ctx.save();
+
+        ctx.shadowBlur = 35;
+
+        ctx.shadowColor =
+        enemy.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+
+            enemy.x,
+
+            enemy.y,
+
+            enemy.radius +
+            Math.sin(enemy.pulse)*2,
+
+            0,
+
+            Math.PI*2
+        );
+
+        ctx.fillStyle =
+        enemy.color;
+
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+function drawBoss(){
+
+    if(!boss) return;
+
+    ctx.save();
+
+    ctx.shadowBlur = 80;
+
+    ctx.shadowColor =
+    "#ff004c";
+
+    ctx.beginPath();
+
+    ctx.arc(
+
+        boss.x,
+
+        boss.y,
+
+        boss.radius +
+        Math.sin(boss.pulse)*8,
+
+        0,
+
+        Math.PI*2
+    );
+
+    ctx.fillStyle =
+    "#ff004c";
+
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle =
+    "rgba(255,255,255,0.2)";
+
+    ctx.fillRect(
+        canvas.width/2 - 250,
+        40,
+        500,
+        20
+    );
+
+    ctx.fillStyle =
+    "#ff004c";
+
+    ctx.fillRect(
+        canvas.width/2 - 250,
+        40,
+        (boss.hp/500)*500,
+        20
+    );
+}
+
+function drawParticles(){
+
+    particles.forEach(p=>{
+
+        ctx.save();
+
+        ctx.globalAlpha =
+        p.alpha;
+
+        ctx.fillStyle =
+        p.color;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            p.size,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+function drawPopups(){
+
+    popups.forEach(p=>{
+
+        ctx.save();
+
+        ctx.globalAlpha =
+        p.alpha;
+
+        ctx.fillStyle =
+        p.color;
+
+        ctx.font =
+        "bold 26px Arial";
+
+        ctx.fillText(
+            p.text,
+            p.x,
+            p.y
+        );
+
+        ctx.restore();
+    });
+}
+
+// =====================================
+// LOOP
+// =====================================
+
+function gameLoop(){
+
+    requestAnimationFrame(
+        gameLoop
+    );
+
+    update();
+
+    ctx.save();
+
+    ctx.translate(
+        canvas.width/2,
+        canvas.height/2
+    );
+
+    ctx.scale(
+        cameraZoom,
+        cameraZoom
+    );
+
+    ctx.translate(
+        -canvas.width/2,
+        -canvas.height/2
+    );
+
+    ctx.translate(
+
+        (Math.random()-0.5)
+        * screenShake,
+
+        (Math.random()-0.5)
+        * screenShake
+    );
+
+    drawBackground();
+
+    drawTrails();
+
+    drawParticles();
+
+    drawEnemies();
+
+    drawBoss();
+
+    drawPlayer();
+
+    drawPopups();
+
+    ctx.restore();
+}
+
+gameLoop();
+
+// =====================================
+// RESIZE
+// =====================================
+
+window.addEventListener(
+"resize",
+()=>{
+
+    canvas.width =
+    innerWidth;
+
+    canvas.height =
+    innerHeight;
+}
+);
+
+</script>
+</body>
+</html>>
